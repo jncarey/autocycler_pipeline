@@ -435,7 +435,10 @@ fi
 # ------------------------------
 log_info "Adjusting assembly outputs..."
 shopt -s nullglob
-for f in assemblies/plassembler*.gfa; do
+# Plassembler cluster weight goes on the .fasta files, as in Ryan Wick's autocycler_full.sh:
+# `autocycler compress` reads the .fasta files, and the .gfa files carry no "circular=True" text.
+# (Until 2026-12-15 this loop matched plassembler*.gfa, so the weight was never applied.)
+for f in assemblies/plassembler*.fasta; do
     sed -i 's/circular=True/circular=True Autocycler_cluster_weight=3/' "$f"
 done
 for f in assemblies/canu*.fasta assemblies/flye*.fasta; do
