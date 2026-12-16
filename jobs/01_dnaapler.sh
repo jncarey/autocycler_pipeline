@@ -20,7 +20,7 @@ RUN_DIR="$(isolate_run_dir "$ISOLATE")"
 require_stage_done "$RUN_DIR" "00"
 threads="${NSLOTS:-${DNAAPLER_PE}}"
 
-conda activate autocycler
+conda activate autocycler-0.8.2  # branch hifiasm-metamdbg: same dnaapler (1.4.0) as the main "autocycler" env
 
 cd "$RUN_DIR"
 mkdir -p logs

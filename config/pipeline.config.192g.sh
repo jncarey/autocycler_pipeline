@@ -10,7 +10,9 @@ ONT_READS_DIR=/net/feder/vol1/project/pa_promise/jeffrey/data/reads_qc/ont
 ILLUMINA_READS_DIR=/net/feder/vol1/project/pa_promise/jeffrey/data/reads_qc/illumina
 
 # ----- Pipeline root and run output root -----
-PIPELINE_ROOT=/net/feder/vol1/home/jncarey/repos/autocycler_pipeline
+# Branch hifiasm-metamdbg: points at this branch's own worktree, so a branch run uses the branch's
+# scripts and writes to its own runs/ (main's runs/ holds the existing assemblies).
+PIPELINE_ROOT=/net/feder/vol1/home/jncarey/repos/autocycler_pipeline_hifiasm-metamdbg
 JOBS_DIR="${PIPELINE_ROOT}/jobs"
 RUNS_DIR="${PIPELINE_ROOT}/runs"
 

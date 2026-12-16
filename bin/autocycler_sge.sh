@@ -49,6 +49,15 @@ outdir="."
 overwrite=false
 resume_after_assembly=false
 
+# Branch hifiasm-metamdbg: the main pipeline's 7 assemblers plus hifiasm, metamdbg and nextdenovo.
+# Every loop over assemblers below reads this one list, so they cannot fall out of step.
+ASSEMBLERS=(canu flye plassembler raven myloasm miniasm necat hifiasm metamdbg nextdenovo)
+SUBSAMPLE_INDICES=(01 02 03 04)
+TOTAL_ASSEMBLY_COUNT=$(( ${#ASSEMBLERS[@]} * ${#SUBSAMPLE_INDICES[@]} ))
+# Autocycler 0.8.2 plus the three extra assemblers live in their own environment;
+# the main pipeline's "autocycler" environment (Autocycler 0.6.2) is left untouched.
+CONDA_ENVIRONMENT="autocycler-0.8.2"
+
 while [[ $# -gt 0 ]]; do
     case "$1" in
     -o | --outdir)
@@ -168,14 +177,18 @@ cd "$outdir"
 mkdir -p logs
 
 source ~/miniforge3/etc/profile.d/conda.sh
-conda activate autocycler
+conda activate "$CONDA_ENVIRONMENT"
 
-# If all 28 assembly outputs already exist, skip the fan-out and go straight
+# The original read file, kept for `autocycler combine --reads` (per-contig read depths).
+# $reads may be reassigned to a filtlong output below, and that file is deleted before combine runs.
+reads_for_depth="$reads"
+
+# If all assembly outputs already exist, skip the fan-out and go straight
 # to the combine step (handles re-entry after partial failure or combine-only retry).
 if [[ "$resume_after_assembly" == false ]]; then
     _all_done=true
-    for _asm in canu flye plassembler raven myloasm miniasm necat; do
-        for _i in 01 02 03 04; do
+    for _asm in "${ASSEMBLERS[@]}"; do
+        for _i in "${SUBSAMPLE_INDICES[@]}"; do
             if ! assembly_is_done "$_asm" "$_i"; then
                 _all_done=false
                 break 2
@@ -183,7 +196,7 @@ if [[ "$resume_after_assembly" == false ]]; then
         done
     done
     if $_all_done; then
-        log_info "All 28 assembly outputs already present; skipping to autocycler combine step."
+        log_info "All ${TOTAL_ASSEMBLY_COUNT} assembly outputs already present; skipping to autocycler combine step."
         resume_after_assembly=true
     fi
 fi
@@ -249,8 +262,8 @@ if [[ "$resume_after_assembly" == false ]]; then
     MAX_CONCURRENT_JOBS="$max_concurrent"
 
     log_info "Submitting assembly jobs (max concurrent: $MAX_CONCURRENT_JOBS)..."
-    for assembler in canu flye plassembler raven myloasm miniasm necat; do
-        for i in 01 02 03 04; do
+    for assembler in "${ASSEMBLERS[@]}"; do
+        for i in "${SUBSAMPLE_INDICES[@]}"; do
             sample="subsampled_reads/sample_${i}.fastq"
             out_prefix="assemblies/${assembler}_${i}"
             jobname="ac_${assembler}_${i}"
@@ -297,6 +310,26 @@ if [[ "$resume_after_assembly" == false ]]; then
                     sge_mem_val="32g"
                     threads_val="1"
                     ;;
+                # Branch hifiasm-metamdbg (2026-12-16). Starting values, not measured: none of the
+                # three projects publishes resource figures for a ~6.5 Mb bacterial genome. Check
+                # qacct maxvmem / ru_wallclock after the first test genome and adjust.
+                # NOTE: mem_free is PER SLOT on this cluster, so the totals are 4 x the value.
+                hifiasm|metamdbg)
+                    # hifiasm: Autocycler helper passes -f 0, which disables the 16 GB startup
+                    # bloom filter (hifiasm README: "For small genomes, use -f0").
+                    # metaMDBG: README gives no memory figures ("fast and memory-efficient").
+                    sge_time_val="2h"
+                    sge_mem_val="4g"     # x 4 slots = 16 GB
+                    threads_val="4"
+                    ;;
+                nextdenovo)
+                    # Autocycler helper writes "sort_options = -m 20g" into NextDenovo's config, so
+                    # the request must exceed 20 GB, although NextDenovo's FAQ formula
+                    # (input bases x 1.2 / 4) predicts ~0.13 GB for our largest subsamples (~440 Mb).
+                    sge_time_val="4h"
+                    sge_mem_val="8g"     # x 4 slots = 32 GB, as NECAT gets
+                    threads_val="4"
+                    ;;
             esac
             
             # convert "8h" → "08:00:00"
@@ -321,7 +354,7 @@ set -euo pipefail
 source ~/miniforge3/etc/profile.d/conda.sh
 
 # Activate environment
-conda activate autocycler
+conda activate ${CONDA_ENVIRONMENT}
 
 # Run the command
 autocycler helper $assembler --reads $sample --out_prefix $out_prefix --threads $threads_val --genome_size $genome_size --read_type $read_type --min_depth_rel 0.1
@@ -395,8 +428,8 @@ EOF
     # Verify all assembly outputs are present
     # ------------------------------
     missing_assemblies=()
-    for assembler in canu flye plassembler raven myloasm miniasm necat; do
-        for i in 01 02 03 04; do
+    for assembler in "${ASSEMBLERS[@]}"; do
+        for i in "${SUBSAMPLE_INDICES[@]}"; do
             if ! assembly_is_done "$assembler" "$i"; then
                 missing_assemblies+=("${assembler}_${i}")
             fi
@@ -465,9 +498,13 @@ for c in autocycler_out/clustering/qc_pass/cluster_*; do
     autocycler resolve -c "$c" 2>>logs/autocycler.stderr
 done
 
+# --reads (Autocycler >= 0.7.0) gives each contig of the final assembly a read depth, as in
+# Ryan Wick's autocycler_full.sh; it uses the original, unfiltered read file.
 autocycler combine \
     -a autocycler_out \
     -i autocycler_out/clustering/qc_pass/cluster_*/5_final.gfa \
+    --reads "$reads_for_depth" \
+    --threads "$threads" \
     2>>logs/autocycler.stderr
 
 log_info "Autocycler pipeline completed successfully."

@@ -4,6 +4,19 @@ Multi-isolate bacterial genome assembly pipeline for *Pseudomonas* isolates usin
 
 The pipeline is adapted from the [Autocycler example pipeline](https://github.com/rrwick/Autocycler/tree/main/pipelines) and customized for our dataset and SGE cluster environment. 
 
+> **Branch `hifiasm-metamdbg`** (from `b401a0f`, 2026-12-16). For genomes the `main` pipeline cannot
+> assemble properly — not a replacement for it. Differences from `main`:
+> - **Ten assemblers, not seven:** adds Hifiasm, metaMDBG and NextDenovo (with NextPolish), so stage 00
+>   runs 40 inner jobs (10 × 4 subsets). The list is `ASSEMBLERS` at the top of `bin/autocycler_sge.sh`.
+> - **Conda environment `autocycler-0.8.2`**, not `autocycler`: Autocycler 0.8.2 (main: 0.6.2), with the
+>   newest bioconda versions of every assembler, so Flye 2.9.7, Myloasm 0.7.1 and Plassembler 1.9.0 also
+>   differ from `main`. The Plassembler database is the same file (`plsdb_2023_11_03_v2`).
+> - **`autocycler combine --reads`**: the final assembly carries per-contig read depths.
+> - **`PIPELINE_ROOT`** in both config files points at this branch's worktree
+>   (`~/repos/autocycler_pipeline_hifiasm-metamdbg`), so runs land in its own `runs/`, not `main`'s.
+>
+> Because several things change at once, a genome that assembles here cannot be credited to any one of them.
+
 ## Prerequisites
 
 - SGE compute cluster
@@ -41,15 +54,15 @@ Verify each environment after creating it (e.g. `mamba run -n <env> <tool> --ver
 
 ### `bin/setup_shared_assets.sh`
 
-Plassembler (in the `autocycler` env) needs a reference database that isn't installed by the conda
-package itself. Run once, after creating the `autocycler` environment:
+Plassembler (in the `autocycler-0.8.2` env) needs a reference database that isn't installed by the conda
+package itself. Run once, after creating the `autocycler-0.8.2` environment:
 
 ```bash
 bin/setup_shared_assets.sh
 ```
 
 This downloads the database to `$CONDA_PREFIX/plassembler_db` (plassembler's own documented default
-fallback location — anything that does `conda activate autocycler` finds it automatically, no
+fallback location — anything that does `conda activate autocycler-0.8.2` finds it automatically, no
 further configuration needed). Without this, stage 00's plassembler jobs fail immediately with
 `Error: No Plassembler database found.`
 
@@ -143,7 +156,7 @@ Per-isolate logs land in `runs/<ISOLATE>/logs/`. All log lines are timestamped: 
 
 ### Stage 00 assembler failures
 
-Stage 00 fans out 28 inner SGE jobs (7 assemblers × 4 subsets). If some fail, the stage logs a `FATAL` message listing the incomplete `assembler_subset` entries and exits non-zero.
+Stage 00 fans out 40 inner SGE jobs (10 assemblers × 4 subsets). If some fail, the stage logs a `FATAL` message listing the incomplete `assembler_subset` entries and exits non-zero.
 
 **Recovery steps:**
 
@@ -155,7 +168,7 @@ Stage 00 fans out 28 inner SGE jobs (7 assemblers × 4 subsets). If some fail, t
 bin/run_pipeline.sh --isolate IA04pB3A9 --from 00
 ```
 
-If all 28 outputs already exist (e.g. the combine step failed on a prior run), the fan-out is skipped and only the combine step re-runs.
+If all 40 outputs already exist (e.g. the combine step failed on a prior run), the fan-out is skipped and only the combine step re-runs.
 
 **Success signals per assembler:**
 - All assemblers except plassembler: non-empty `assemblies/<assembler>_<N>.fasta`
