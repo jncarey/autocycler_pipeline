@@ -49,12 +49,13 @@ outdir="."
 overwrite=false
 resume_after_assembly=false
 
-# Branch hifiasm-metamdbg: the main pipeline's 7 assemblers plus hifiasm, metamdbg and nextdenovo.
+# Branch hifiasm-metamdbg: the main pipeline's 7 assemblers plus hifiasm, metamdbg, nextdenovo and
+# redbean (Autocycler helper's name for wtdbg2).
 # Every loop over assemblers below reads this one list, so they cannot fall out of step.
-ASSEMBLERS=(canu flye plassembler raven myloasm miniasm necat hifiasm metamdbg nextdenovo)
+ASSEMBLERS=(canu flye plassembler raven myloasm miniasm necat hifiasm metamdbg nextdenovo redbean)
 SUBSAMPLE_INDICES=(01 02 03 04)
 TOTAL_ASSEMBLY_COUNT=$(( ${#ASSEMBLERS[@]} * ${#SUBSAMPLE_INDICES[@]} ))
-# Autocycler 0.8.2 plus the three extra assemblers live in their own environment;
+# Autocycler 0.8.2 plus the four extra assemblers live in their own environment;
 # the main pipeline's "autocycler" environment (Autocycler 0.6.2) is left untouched.
 CONDA_ENVIRONMENT="autocycler-0.8.2"
 
@@ -328,6 +329,12 @@ if [[ "$resume_after_assembly" == false ]]; then
                     # (input bases x 1.2 / 4) predicts ~0.13 GB for our largest subsamples (~440 Mb).
                     sge_time_val="4h"
                     sge_mem_val="8g"     # x 4 slots = 32 GB, as NECAT gets
+                    threads_val="4"
+                    ;;
+                redbean)
+                    # Added 2026-12-23. Same starting request as hifiasm/metamdbg.
+                    sge_time_val="2h"
+                    sge_mem_val="4g"     # x 4 slots = 16 GB
                     threads_val="4"
                     ;;
             esac

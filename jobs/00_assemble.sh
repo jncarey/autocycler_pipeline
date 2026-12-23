@@ -5,8 +5,8 @@
 #$ -j y
 # qsub -N, -o, -pe, -l h_rt, -l mem_free, and -v are set by the driver.
 #
-# Stage 00: filter -> subsample -> assemble (10 assemblers x 4 subsets) -> autocycler combine.
-# Wraps autocycler_sge.sh, which itself qsubs the 40 inner assembler jobs and polls.
+# Stage 00: filter -> subsample -> assemble (11 assemblers x 4 subsets) -> autocycler combine.
+# Wraps autocycler_sge.sh, which itself qsubs the 44 inner assembler jobs and polls.
 # Required env (set by driver via qsub -v):
 #   CONFIG  - path to pipeline.config.sh
 #   ISOLATE - isolate id
@@ -30,7 +30,7 @@ log_info "  run_dir:  ${ISOLATE_RUN_DIR}"
 log_info "  read_type:${ISOLATE_READ_TYPE}"
 
 # autocycler_sge.sh expects to be invoked directly (not under qsub) — but here
-# we ARE inside an SGE job, which is fine: it will qsub the 40 assembler jobs
+# we ARE inside an SGE job, which is fine: it will qsub the 44 assembler jobs
 # and poll qstat. The outer job holds 1 slot for the duration; small price for
 # clean -hold_jid chaining of stages 01-04.
 "${PIPELINE_ROOT}/bin/autocycler_sge.sh" \

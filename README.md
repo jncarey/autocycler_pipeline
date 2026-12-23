@@ -6,8 +6,9 @@ The pipeline is adapted from the [Autocycler example pipeline](https://github.co
 
 > **Branch `hifiasm-metamdbg`** (from `b401a0f`, 2026-12-16). For genomes the `main` pipeline cannot
 > assemble properly — not a replacement for it. Differences from `main`:
-> - **Ten assemblers, not seven:** adds Hifiasm, metaMDBG and NextDenovo (with NextPolish), so stage 00
->   runs 40 inner jobs (10 × 4 subsets). The list is `ASSEMBLERS` at the top of `bin/autocycler_sge.sh`.
+> - **Eleven assemblers, not seven:** adds Hifiasm, metaMDBG, NextDenovo (with NextPolish) and, since
+>   2026-12-23, wtdbg2 (bioconda package `wtdbg`; called `redbean` here and by `autocycler helper`), so
+>   stage 00 runs 44 inner jobs (11 × 4 subsets). The list is `ASSEMBLERS` at the top of `bin/autocycler_sge.sh`.
 > - **Conda environment `autocycler-0.8.2`**, not `autocycler`: Autocycler 0.8.2 (main: 0.6.2), with the
 >   newest bioconda versions of every assembler, so Flye 2.9.7, Myloasm 0.7.1 and Plassembler 1.9.0 also
 >   differ from `main`. The Plassembler database is the same file (`plsdb_2023_11_03_v2`).
@@ -156,7 +157,7 @@ Per-isolate logs land in `runs/<ISOLATE>/logs/`. All log lines are timestamped: 
 
 ### Stage 00 assembler failures
 
-Stage 00 fans out 40 inner SGE jobs (10 assemblers × 4 subsets). If some fail, the stage logs a `FATAL` message listing the incomplete `assembler_subset` entries and exits non-zero.
+Stage 00 fans out 44 inner SGE jobs (11 assemblers × 4 subsets). If some fail, the stage logs a `FATAL` message listing the incomplete `assembler_subset` entries and exits non-zero.
 
 **Recovery steps:**
 
