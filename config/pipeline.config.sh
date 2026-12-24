@@ -35,6 +35,11 @@ DNAAPLER_MEM=4G
 MEDAKA_PE=4
 MEDAKA_TIME=12:00:00
 MEDAKA_MEM=8G
+# Medaka leaves a site unpolished if fewer reads than this are usable there (mapping
+# quality above 0). Medaka's own default is 0, which let 1-3 reads write errors into long
+# identical repeats of 018-003_V1_12. There is no published minimum for bacterial genomes;
+# 20 is the default depth cutoff of the ARTIC (viral amplicon) pipeline.
+MEDAKA_MIN_DEPTH=20
 
 POLISH_PE=10
 POLISH_TIME=12:00:00

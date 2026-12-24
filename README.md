@@ -91,7 +91,7 @@ elsewhere in a custom script that builds its own job name from an isolate ID dir
 autocycler/
 ├── config/
 │   ├── pipeline.config.sh      # paths, defaults, resource caps
-│   └── samples.tsv             # isolate, read_type, medaka_model
+│   └── samples.tsv             # isolate, read_type
 ├── bin/
 │   ├── run_pipeline.sh         # driver — qsubs the stage DAG per isolate
 │   ├── autocycler_sge.sh       # stage-00 implementation
@@ -109,14 +109,16 @@ autocycler/
 
 ### `config/samples.tsv`
 
-Tab-separated, one isolate per row. Required columns: `isolate`, `read_type`, `medaka_model`.
+Tab-separated, one isolate per row. Required columns: `isolate`, `read_type`.
 
 ```
-isolate     read_type   medaka_model
-IA04pB3A9   ont_r9      r941_min_hac_g507
+isolate     read_type
+IA04pB3A9   ont_r10
 ```
 
-ONT and Illumina paths are auto-derived from `${ONT_READS_DIR}/<isolate>.fastq.gz` and `${ILLUMINA_READS_DIR}/<isolate>_{1,2}.fastq.gz`. Optional columns `clair3_model`, `ont_fastq`, `illumina_r1`, `illumina_r2` override the defaults when present.
+ONT and Illumina paths are auto-derived from `${ONT_READS_DIR}/<isolate>.fastq.gz` and `${ILLUMINA_READS_DIR}/<isolate>_{1,2}.fastq.gz`. Optional columns `medaka_model`, `clair3_model`, `ont_fastq`, `illumina_r1`, `illumina_r2` override the defaults when present; an optional column needs a value in every row.
+
+Medaka runs with `--bacteria`, which picks the bacterial model that fits the reads and stops if none does. Add a `medaka_model` column only to use a different model. Sites with fewer than `MEDAKA_MIN_DEPTH` usable reads (`config/pipeline.config.sh`, 20) are left unpolished.
 
 ### `config/pipeline.config.sh`
 
@@ -190,7 +192,8 @@ runs/<ISOLATE>/
 ├── dnaapler/
 │   └── dnaapler_reoriented.fasta
 ├── medaka/
-│   └── consensus.fasta
+│   ├── consensus_no_min_depth.fasta      # for comparison only
+│   └── consensus.fasta                   # used by stage 03
 ├── shortreads_polish/
 │   └── medaka_polypolish_pypolca.fasta   # final polished assembly
 └── assembly_qc_variants_check/
