@@ -147,11 +147,6 @@ resolve_isolate() {
     : "${ISOLATE_ILLUMINA_R1:=${ILLUMINA_READS_DIR:?ILLUMINA_READS_DIR not set in config}/${isolate}_1.fastq.gz}"
     : "${ISOLATE_ILLUMINA_R2:=${ILLUMINA_READS_DIR}/${isolate}_2.fastq.gz}"
 
-    if [[ -z "$ISOLATE_MEDAKA_MODEL" ]]; then
-        log_error "isolate '$isolate' has no medaka_model in samples.tsv"
-        return 1
-    fi
-
     ISOLATE_RUN_DIR="$(isolate_run_dir "$isolate")"
 }
 
